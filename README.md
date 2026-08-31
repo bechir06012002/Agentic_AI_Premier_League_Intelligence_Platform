@@ -1,98 +1,79 @@
 # Premier League Hub
 
-A personalized Premier League news digest. Every day, AI agents collect football news, summarize it, and rank it for each registered user individually, then deliver it by email and on a web dashboard.
+An AI-powered personalized **Premier League news digest**. AI agents collect football news, summarize it, rank it for each user, and deliver personalized digests by email and through a web dashboard.
 
-**Live app: [premier-league-hub-web.onrender.com](https://premier-league-hub-web.onrender.com/)**
+**Live app:** [premier-league-hub-web.onrender.com](https://premier-league-hub-web.onrender.com/)
 
-## How it works
+## How It Works
 
 ```mermaid
 flowchart LR
-    BBC["BBC Sport"] --> SCRAPE
-    SKY["Sky Sports"] --> SCRAPE
-    YT["YouTube"] --> SCRAPE
-
-    subgraph CRON["Daily cron job on Render"]
-        direction LR
-        SCRAPE["1 · Scrape"] --> ENRICH["2 · Enrich<br/>articles + transcripts"]
-        ENRICH --> DIGEST["3 · Digest Agent<br/>summarize each item"]
-        CURATOR["4 · Curator Agent<br/>rank per user"] --> EMAIL["5 · Email Agent<br/>write the email"]
-    end
-
-    DIGEST --> DB[("Supabase<br/>PostgreSQL")]
-    DB --> CURATOR
-    EMAIL -->|Gmail SMTP| INBOX["User inbox"]
-    DB --> WEB["React dashboard"]
+    NEWS["BBC Sport · Sky Sports · YouTube"] --> SCRAPE["Scrape & Enrich"]
+    SCRAPE --> DIGEST["Digest Agent"]
+    DIGEST --> DB[("Supabase PostgreSQL")]
+    DB --> CURATOR["Curator Agent"]
+    CURATOR --> EMAIL["Email Agent"]
+    EMAIL --> INBOX["User Inbox"]
+    DB --> WEB["React Dashboard"]
 ```
 
-Steps 1 to 3 run once per day and produce a shared pool of summaries: each article is summarized exactly once, no matter how many users are registered. Steps 4 and 5 loop over the registered profiles, so every user gets a different edition while the expensive summarization cost stays flat as the audience grows.
+Three AI agents handle the pipeline:
 
-Three agents do the work. The **Digest Agent** turns one article or video transcript into a clean title and a short summary. The **Curator Agent** ranks the day's summaries against a single user profile and justifies each pick. The **Email Agent** writes the personal greeting and assembles the final digest. Each one is a single JSON-mode completion validated with Pydantic.
+* **Digest Agent** — summarizes articles and video transcripts.
+* **Curator Agent** — ranks content based on each user's profile.
+* **Email Agent** — generates and delivers the personalized digest.
 
-## Tech stack
+## Tech Stack
 
-| Layer | Choice |
-|---|---|
-| Backend | Python 3.12, managed with [uv](https://docs.astral.sh/uv/) |
-| Database | PostgreSQL on [Supabase](https://supabase.com/), accessed with SQLAlchemy |
-| LLM | OpenAI API (`gpt-4o-mini` by default) |
-| Scraping | `feedparser`, `youtube-transcript-api`, `docling` |
-| Email | Gmail SMTP |
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui |
-| Auth | Supabase Auth with Row Level Security |
-| Infrastructure | Docker, Render (cron service + static site) |
+| Layer      | Technology                                  |
+| ---------- | ------------------------------------------- |
+| Backend    | Python, SQLAlchemy                          |
+| AI         | OpenAI API, Pydantic                        |
+| Database   | PostgreSQL, Supabase                        |
+| Scraping   | feedparser, YouTube Transcript API, Docling |
+| Frontend   | React, TypeScript, Vite, Tailwind           |
+| Auth       | Supabase Auth + RLS                         |
+| Deployment | Docker, Render                              |
+| Email      | Gmail SMTP                                  |
 
-## Project structure
+## Project Structure
 
-```
+```text
 backend/
-  daily_runner.py       # the five-step pipeline, entrypoint for the cron job
-  app/
-    scrapers/           # bbc_sport.py, sky_sports.py, youtube.py
-    services/           # enrichment, digest generation, email delivery
-    agent/              # digest_agent.py, curator_agent.py, email_agent.py
-    database/           # SQLAlchemy models, connection, repository
+├── daily_runner.py
+├── app/
+│   ├── scrapers/
+│   ├── services/
+│   ├── agent/
+│   └── database/
+
 frontend/
-  src/                  # pages, components, contexts, Supabase client
-render.yaml             # Render blueprint: cron service + static site
+└── src/
+
+render.yaml
 ```
 
-## Getting started
+## Getting Started
 
-**Backend**
+### Backend
 
 ```bash
 cd backend
-docker compose -f docker/docker-compose.yml up -d   # local Postgres
-cp app/services/example.env app/services/.env       # then fill in the values
+uv sync
 uv run python -m app.database.create_tables
 uv run python daily_runner.py
 ```
 
-**Frontend**
+### Frontend
 
 ```bash
 cd frontend
-cp example.env .env                                 # then fill in the Supabase values
 npm install
 npm run dev
 ```
 
-**Environment variables**
-
-| Variable | Used by | Purpose |
-|---|---|---|
-| `DATABASE_URL` | Backend | Supabase PostgreSQL connection string |
-| `OPENAI_API_KEY` | Backend | Powers all three agents |
-| `MY_EMAIL` / `APP_PASSWORD` | Backend | Gmail account and app password used to send the digests |
-| `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | Frontend | Supabase project credentials, read at build time |
+Configure the required environment variables for **Supabase, OpenAI, and Gmail** before running the application.
 
 ## Deployment
 
-`render.yaml` describes the whole deployment: a cron service that builds `backend/Dockerfile` and runs `python daily_runner.py` on a daily schedule, and a static site that builds and serves the Vite frontend. Database and authentication live in Supabase, and secrets are entered in the Render dashboard rather than committed.
-
-## Video demonstration
-
-A short walkthrough of the app: sign-up, onboarding, the personalized dashboard, and the daily email.
-
-<!-- Paste the video link or embed below -->
+The application is deployed on **Render**, with Supabase providing the PostgreSQL database and authentication. A daily cron job runs the news collection and AI digest pipeline.
