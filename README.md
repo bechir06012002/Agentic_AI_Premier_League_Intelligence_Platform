@@ -77,3 +77,7 @@ Configure the required environment variables for **Supabase, OpenAI, and Gmail**
 ## Deployment
 
 The application is deployed on **Render**, with Supabase providing the PostgreSQL database and authentication. A daily cron job runs the news collection and AI digest pipeline.
+
+## Demo
+
+https://github.com/user-attachments/assets/8d122463-994a-45eb-bc28-be5e0a44afa5
