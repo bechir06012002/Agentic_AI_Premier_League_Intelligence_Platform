@@ -135,15 +135,5 @@ A daily cron job automatically runs the news collection and AI digest pipeline.
 https://github.com/user-attachments/assets/8d122463-994a-45eb-bc28-be5e0a44afa5
 
 ```
-<!--
-  Add your own demo video here.
-  GitHub automatically renders a user-attachments video URL
-  as an inline video player.
--->
-```
 
-<div align="center">
 
-**🌐 [Try the Live App](https://premier-league-hub-web.onrender.com/)**
-
-</div>
